@@ -116,6 +116,14 @@ function getEmergency(info, house) {
   return { sub_type, start_date, end_date }
 }
 
+// Групи будинку (sub_type_reason, напр. ["GPV5.1"]; кілька - при «лініях»), є й без відключення.
+// Сервер звіряє першу з bot.targets.e_group.
+function getGroups(info, house) {
+  const raw = info?.data?.[house]?.sub_type_reason
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : []
+  return list.map(String).filter(Boolean)
+}
+
 async function run() {
   const targets = loadTargets(TARGETS)
   // У результаті лише id адрес: artifacts публічного репо може скачати будь-хто
@@ -141,8 +149,10 @@ async function run() {
           ok: true,
           site: t.site,
           emergency,
+          groups: getGroups(info, t.house),
           update_timestamp: info.updateTimestamp || null,
         }
+        console.log(`👥 ${t.id}: ${result.targets[t.id].groups.join(", ") || "-"}`)
         console.log(emergency ? `🚨 ${t.id}: ${emergency.start_date} — ${emergency.end_date}` : `⚡️ ${t.id}: no emergency`)
       } catch (error) {
         ok = false  // сайт, що не відкрився, у цьому запуску не повторюємо - решту адрес на ньому теж пропускаємо
